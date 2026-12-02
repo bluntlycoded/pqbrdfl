@@ -32,7 +32,7 @@ Both datasets are public. `docs/DATASETS.md` lists the official links, licences,
 
 ## Reproduce
 
-Regenerate every table and figure from the included results. No dataset is needed for this step.
+Regenerate every table and figure from the included results. No dataset is needed for this step. The LaTeX tables are written to `paper/tables/`; this includes the execution-time table (`paper/tables/runtime.tex`), which reads the wall-clock time stored in each result file.
 
 ```bash
 python -m experiments.make_tables --dataset insdn  --latex
@@ -56,6 +56,11 @@ Rerun the experiments. This needs the datasets. Times are for one Apple M2 lapto
 * Plaintext runs are bit-for-bit reproducible from the seed. Protocol runs are reproducible only statistically, because ML-DSA signing is randomized and the range-check seed hashes the signed commitments. Two regenerated runs differed by 0.02 to 0.03 accuracy points.
 * Every experiment uses the standard FIPS backend. The Ascon backend is optional, not FIPS-compliant, and was validated for correctness only.
 * `--dataset synthetic` generates SDN-like flows for smoke tests. Nothing produced on it should be reported as a result.
+
+## Versions
+
+* **v1.0.1**: adds the execution-time table of the revised manuscript (`write_runtime_latex` in `experiments/make_tables.py`). It is computed from the `wall_seconds` field of the existing result files; no experiment was rerun and no result file changed.
+* **v1.0.0**: code, tests and per-run results of the original submission.
 
 ## Licence
 

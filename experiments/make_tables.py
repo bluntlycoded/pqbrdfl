@@ -312,11 +312,42 @@ def write_sizing_latex() -> None:
     Path("paper/tables/committee_sizing.tex").write_text("\n".join(L) + "\n")
 
 
+def write_runtime_latex() -> None:
+    """Wall-clock seconds per complete 40-round run (local training + aggregation),
+    read from the `wall_seconds` field of the existing result files: no attack
+    (results/<ds>/detection) and sign-flip at f/N = 0.2 (results/<ds>/byzantine).
+    All runs were made on the same shared laptop, so they include load noise."""
+    rows = [("fedavg", "FedAvg"), ("dfl_gossip", "Gossip DFL"), ("median", "Coord.\\ median"),
+            ("trimmed_mean", "Trimmed mean"), ("krum", "Krum"), ("fltrust", "FLTrust"),
+            ("cc", "CC (plaintext)"), ("mk_cc", "MK+CC (plaintext)"),
+            ("pqbrdfl_mean", "\\PQ, no defense"), ("pqbrdfl_cc", "\\PQ, CC only"),
+            ("pqbrdfl", "\\textbf{\\PQ}")]
+    cols = []
+    for ds in ("insdn", "cicids"):
+        none = group([r for r in load(ds, "detection")], ["aggregator"])
+        sf = group([r for r in load(ds, "byzantine") if r["config"]["attack"] == "signflip"
+                    and r["config"]["byz_frac"] == 0.2], ["aggregator"])
+        cols += [none, sf]
+
+    def cell(g, a):
+        runs = g.get((a,), [])
+        return ms([r["wall_seconds"] for r in runs], pct=False, digits=1).replace(" ± ", "$\\pm$")
+    L = ["\\begin{tabular}{@{}lcccc@{}}", "\\toprule",
+         " & \\multicolumn{2}{c}{InSDN} & \\multicolumn{2}{c}{CICIDS2017} \\\\"
+         "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}",
+         "Method & No attack & Sign-flip & No attack & Sign-flip \\\\", "\\midrule"]
+    for a, name in rows:
+        L.append(name + " & " + " & ".join(cell(g, a) for g in cols) + " \\\\")
+    L += ["\\botrule", "\\end{tabular}"]
+    Path("paper/tables/runtime.tex").write_text("\n".join(L).replace("—", "--") + "\n")
+
+
 def write_latex(ds: str) -> None:
     out = Path("paper/tables")
     out.mkdir(parents=True, exist_ok=True)
     write_sizing_latex()
     write_scalability_latex()
+    write_runtime_latex()
     tabs = {"detection": table_detection(ds), "byz_acc": table_byzantine(ds, "accuracy"),
             "byz_f1": table_byzantine(ds, "f1"), "byz_fpr": table_byzantine(ds, "fpr"),
             "byz_asr": table_byzantine(ds, "backdoor_asr"), "byzfrac": table_byzfrac(ds),
