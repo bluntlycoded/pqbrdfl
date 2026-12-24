@@ -1,0 +1,18 @@
+{\tiny\setlength{\tabcolsep}{1.8pt}%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & Telemetry & Tampered & Attack recall & Attack F1 & FPR & Rejected \\
+\midrule
+FedAvg & none & -- & 99.95$\pm$0.01 & 99.94$\pm$0.01 & 0.11$\pm$0.02 & -- \\
+FedAvg & tamper & 30\% & 99.47$\pm$0.12 & 99.72$\pm$0.06 & 0.06$\pm$0.01 & -- \\
+FedAvg & tamper & 60\% & 79.36$\pm$7.57 & 88.12$\pm$4.98 & 0.01$\pm$0.01 & -- \\
+FedAvg & tamper\_signed & 30\% & 99.95$\pm$0.01 & 99.95$\pm$0.01 & 0.11$\pm$0.02 & 30.13$\pm$1.69 \\
+FedAvg & tamper\_signed & 60\% & 99.95$\pm$0.01 & 99.95$\pm$0.01 & 0.11$\pm$0.02 & 59.73$\pm$1.94 \\
+\textbf{PQ-BRDFL (ours)} & none & -- & 99.95$\pm$0.01 & 99.93$\pm$0.01 & 0.17$\pm$0.05 & -- \\
+\textbf{PQ-BRDFL (ours)} & tamper & 30\% & 99.96$\pm$0.01 & 99.92$\pm$0.02 & 0.23$\pm$0.10 & -- \\
+\textbf{PQ-BRDFL (ours)} & tamper & 60\% & 8.97$\pm$20.29 & 9.45$\pm$21.38 & 0.02$\pm$0.04 & -- \\
+\textbf{PQ-BRDFL (ours)} & tamper\_signed & 30\% & 99.95$\pm$0.03 & 99.94$\pm$0.01 & 0.15$\pm$0.05 & 30.13$\pm$1.69 \\
+\textbf{PQ-BRDFL (ours)} & tamper\_signed & 60\% & 99.96$\pm$0.01 & 99.94$\pm$0.01 & 0.16$\pm$0.04 & 59.73$\pm$1.94 \\
+\botrule
+\end{tabular}%
+}

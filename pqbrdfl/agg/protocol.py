@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field as dfield
@@ -96,6 +97,11 @@ class AggConfig:
     max_retries: int = 3
     tau_mult: float = 1.0         # tau = tau_mult * median accepted norm
     backend: str = "fips"
+    # Sortition seed.  "chain": the previous round's certificate (the evaluated
+    # design; participants can influence it, see experiments/beacon.py).
+    # "external": a public randomness beacon outside the protocol (drand-style),
+    # modelled as a fresh value per round that no participant can predict or bias.
+    beacon_mode: str = "chain"
 
     def __post_init__(self):
         deg_mult = 2 if self.norm_mode == "exact" else 1
@@ -158,6 +164,10 @@ class AggregationNetwork:
         self.identity = {a: ch.Identity.generate(self.backend, a) for a in self.ids}
         self.registry = {a: self.identity[a].pk for a in self.ids}
         self.beacon = self.backend.H(D.ROUND, b"genesis", 32)
+        if cfg.beacon_mode not in ("chain", "external"):
+            raise ValueError(cfg.beacon_mode)
+        # stands in for the external beacon's secret state (unknown to every participant)
+        self._ext_key = os.urandom(32)
         self.audit = MerkleLog(self.backend.H)
         # Members caught publishing a value that disagrees with the decoded codeword.
         # The evidence is their own signed output, which anyone can recheck.  Capped
@@ -165,6 +175,10 @@ class AggregationNetwork:
         # shrink the eligible pool without bound.
         self.banned: set[str] = set()
         self.ban_cap = len(self.ids) // 4
+
+    def external_beacon(self, rnd: int) -> bytes:
+        """Round-r output of the external public beacon (beacon_mode = "external")."""
+        return self.backend.H(D.ROUND, ch.enc("external-beacon", self._ext_key, rnd), 32)
 
     # ------------------------------------------------------------ validation
     def _accountable_validation(self, R, included, dealt, held, committee, rows_proj, rows_s1,
@@ -235,7 +249,8 @@ class AggregationNetwork:
         xs = list(range(1, m + 1))
 
         # 0. sortition --------------------------------------------------------
-        seed_beacon = self.beacon if attempt == 0 else H(D.ROUND, ch.enc(self.beacon, "retry", attempt), 32)
+        base = self.beacon if cfg.beacon_mode == "chain" else self.external_beacon(rnd)
+        seed_beacon = base if attempt == 0 else H(D.ROUND, ch.enc(base, "retry", attempt), 32)
         committee = select_committee(H, seed_beacon, rnd, [a for a in self.ids if a not in exclude], m)
         if len(committee) < m:
             # not enough eligible agents left (bans / exclusions): run with the smaller

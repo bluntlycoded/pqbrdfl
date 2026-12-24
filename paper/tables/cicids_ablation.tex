@@ -1,0 +1,16 @@
+{\tiny\setlength{\tabcolsep}{1.8pt}%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Cfg & Configuration & HNDL-safe & Hidden & Byz. def. & Wrap-safe & Acc. SF & ASR scaled bd. & Acc. SF+wrap \\
+\midrule
+A & FedAvg, classical channel & no & no & no & n/a & 40.59$\pm$20.84 & 100.00$\pm$0.01 & n/a \\
+B & FedAvg, PQ channel & yes & no & no & n/a & 40.59$\pm$20.84 & 100.00$\pm$0.01 & n/a \\
+C & PQ + shared mean & yes & yes & no & yes & 40.07$\pm$20.93 & 99.89$\pm$0.16 & 97.25$\pm$0.18 \\
+D & PQ + plaintext MK+CC & yes & no & yes & n/a & 96.61$\pm$0.78 & 29.17$\pm$7.63 & n/a \\
+E1 & PQ + shares + CC, no RC & yes & yes & partial & no & (= F) & (= F) & 97.14$\pm$0.21 \\
+E2 & PQ + shares + MK+CC, no RC & yes & yes & yes & empirical & (= G) & (= G) & 96.55$\pm$0.64 \\
+F & PQ + shares + CC & yes & yes & partial & yes & 96.47$\pm$0.37 & 99.84$\pm$0.19 & 97.25$\pm$0.20 \\
+G & Full PQ-BRDFL & yes & yes & yes & yes & 96.52$\pm$0.70 & 30.71$\pm$7.29 & 96.23$\pm$0.69 \\
+\botrule
+\end{tabular}%
+}

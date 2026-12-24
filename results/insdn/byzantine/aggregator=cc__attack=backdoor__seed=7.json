@@ -1,0 +1,108 @@
+{
+ "config": {
+  "dataset": "insdn",
+  "data_root": null,
+  "n_agents": 20,
+  "alpha": 0.5,
+  "byz_frac": 0.2,
+  "attack": "backdoor",
+  "protocol_attack": null,
+  "member_attack": "corrupt_agg",
+  "aggregator": "cc",
+  "rounds": 40,
+  "local_epochs": 1,
+  "lr": 0.003,
+  "batch": 128,
+  "seed": 7,
+  "m": 9,
+  "t": 4,
+  "norm_mode": "sketch",
+  "decode_policy": "abort",
+  "k_proj": 128,
+  "backend": "fips",
+  "telemetry": "none",
+  "tamper_frac": 0.3,
+  "eval_every": 10,
+  "max_train_per_agent": 4000,
+  "sf_kappa": 2.0,
+  "mk_q": 0.5,
+  "worker_momentum": 0.0,
+  "byz_momentum": true,
+  "agg_noise": 0.0,
+  "input_clip": false,
+  "trigger": "oor",
+  "keep_weights": false
+ },
+ "dataset": "InSDN",
+ "synthetic_data": false,
+ "model_params": 6535,
+ "byzantine": [
+  "sw11",
+  "sw12",
+  "sw16",
+  "sw17"
+ ],
+ "final": {
+  "accuracy": 0.9953196439682926,
+  "macro_f1": 0.9017808429647057,
+  "precision": 0.9995434737497406,
+  "recall": 0.9992946350773827,
+  "f1": 0.999419038924392,
+  "fpr": 0.0008552324677344115,
+  "auc": 0.9999927545363168,
+  "backdoor_asr": 0.9987137463175801,
+  "round": 40
+ },
+ "history": [
+  {
+   "accuracy": 0.9863647431214999,
+   "macro_f1": 0.7179154928880719,
+   "precision": 0.9982904557394822,
+   "recall": 0.9934027633708145,
+   "f1": 0.995840612261875,
+   "fpr": 0.0031876846524646245,
+   "auc": 0.9999181869080717,
+   "backdoor_asr": 0.8276834986100162,
+   "round": 10
+  },
+  {
+   "accuracy": 0.9926142358574791,
+   "macro_f1": 0.8089372966843716,
+   "precision": 0.9991286668602962,
+   "recall": 0.9991286668602962,
+   "f1": 0.9991286668602962,
+   "fpr": 0.0016327165293111491,
+   "auc": 0.9999879640138013,
+   "backdoor_asr": 0.9727812123978258,
+   "round": 20
+  },
+  {
+   "accuracy": 0.9951302654005356,
+   "macro_f1": 0.8893211053475208,
+   "precision": 0.9995850278031372,
+   "recall": 0.9994606032944691,
+   "f1": 0.9995228116765906,
+   "fpr": 0.0007774840615767377,
+   "auc": 0.9999916544904057,
+   "backdoor_asr": 0.9924899381768392,
+   "round": 30
+  },
+  {
+   "accuracy": 0.9953196439682926,
+   "macro_f1": 0.9017808429647057,
+   "precision": 0.9995434737497406,
+   "recall": 0.9992946350773827,
+   "f1": 0.999419038924392,
+   "fpr": 0.0008552324677344115,
+   "auc": 0.9999927545363168,
+   "backdoor_asr": 0.9987137463175801,
+   "round": 40
+  }
+ ],
+ "wall_seconds": 12.181375792250037,
+ "telemetry": {
+  "batches": 0,
+  "rejected": 0
+ },
+ "selection": []
+}

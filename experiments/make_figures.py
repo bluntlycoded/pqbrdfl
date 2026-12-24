@@ -51,6 +51,13 @@ def load(ds, exp):
 DSNAME = {"insdn": "InSDN", "cicids": "CICIDS2017"}
 
 
+def _ci95(v):
+    """Half-width of the 95% t-interval (revision: error bars were the SD)."""
+    from scipy.stats import t as _t
+    v = np.asarray(v, float)
+    return 0.0 if len(v) < 2 else float(_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v)))
+
+
 def _mean_hist(runs, agg, atk, metric):
     hs = [r["history"] for r in runs if r["config"]["aggregator"] == agg and r["config"]["attack"] == atk]
     if not hs:
@@ -123,7 +130,7 @@ def fig_byzfrac(ds, out):
             if not xs:
                 continue
             ci, mk, ls = ENT[agg]
-            ax.errorbar(xs, [np.mean(g[agg][x]) for x in xs], yerr=[np.std(g[agg][x]) for x in xs],
+            ax.errorbar(xs, [np.mean(g[agg][x]) for x in xs], yerr=[_ci95(g[agg][x]) for x in xs],
                         color=C[ci], marker=mk, ls=ls, capsize=2, label=LABEL[agg])
         ax.set_title(f"{title} ({DSNAME.get(ds, ds)})", color=INK)
         ax.set_xlabel("Byzantine fraction f/N")

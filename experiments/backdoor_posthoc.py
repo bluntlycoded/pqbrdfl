@@ -80,10 +80,13 @@ def job(args):
 def main():
     import sys
     agg = sys.argv[1] if len(sys.argv) > 1 else "pqbrdfl"
+    # seeds and workers can be overridden for the revision: POSTHOC_SEEDS="3 4 5 6 7 8 9"
+    seeds = [int(x) for x in os.environ.get("POSTHOC_SEEDS", "0 1 2").split()]
+    workers = int(os.environ.get("POSTHOC_WORKERS", "4"))
     jobs = list(itertools.product(["insdn", "cicids"], [agg],
-                                  [("none", "oor"), ("backdoor", "oor"), ("backdoor", "inrange")], [0, 1, 2]))
+                                  [("none", "oor"), ("backdoor", "oor"), ("backdoor", "inrange")], seeds))
     jobs = [(d, g, a, t, s) for d, g, (a, t), s in jobs]
-    with ProcessPoolExecutor(4) as ex:
+    with ProcessPoolExecutor(workers) as ex:
         for o in ex.map(job, jobs):
             line = " | ".join(f"{k}: asr={v['asr']:.3f} fpr={v['fpr']:.3f} rec={v['recall']:.3f}"
                               for k, v in o["defences"].items())

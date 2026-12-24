@@ -124,6 +124,33 @@ def grid(exp, dataset, root, seeds):
             add(["member_attack", "byz_frac", "norm_mode", "decode_policy", "m", "seed"], aggregator="pqbrdfl",
                 attack="signflip", member_attack=ma, byz_frac=bf, norm_mode=mode, decode_policy=pol,
                 m=m, t=t, k_proj=64 if mode == "exact" else 128, n_agents=60, rounds=20, seed=s)
+    elif exp == "adaptive":
+        # Adaptive, colluding attacks built to pass distance-based
+        # selection (Shejwalkar & Houmansadr, NDSS 2021).  f/N = 0.3 lies outside the
+        # f < N/4 sufficient condition of Theorem 2(v) and is reported as empirical only.
+        for agg, atk, bf, s in itertools.product(
+                ["fedavg", "median", "trimmed_mean", "krum", "cc", "mk_cc", "pqbrdfl"],
+                ["minmax", "minsum", "minmax_backdoor"], [0.1, 0.2, 0.3], seeds):
+            kw = dict(m=13, t=6) if agg == "pqbrdfl" and bf > 0.2 else {}
+            add(["aggregator", "attack", "byz_frac", "seed"], aggregator=agg, attack=atk,
+                byz_frac=bf, seed=s, **kw)
+    elif exp == "partition":
+        # Other data partitions (Dirichlet alpha) and a larger federation.
+        # N = 40 has f = 8 Byzantine agents, so the committee grows to m = 17, t = 8 >= f.
+        settings = [(20, 0.1), (20, 1.0), (20, 100.0), (40, 0.5)]
+        for (n, al), agg, atk, s in itertools.product(
+                settings, ["fedavg", "median", "mk_cc", "pqbrdfl"],
+                ["none", "signflip", "scaled_backdoor", "alie", "ipm"], seeds):
+            kw = dict(m=17, t=8) if agg == "pqbrdfl" and n == 40 else {}
+            add(["n_agents", "alpha", "aggregator", "attack", "seed"], n_agents=n, alpha=al,
+                aggregator=agg, attack=atk, byz_frac=0.0 if atk == "none" else 0.2, seed=s, **kw)
+    elif exp == "beacon":
+        # Assumption A5: the evaluated chain beacon versus an external unbiased
+        # beacon, at N = 60 with sampled committees and corrupt members.
+        for bm, (m, t), s in itertools.product(["chain", "external"], [(13, 6), (17, 8)], seeds):
+            add(["beacon_mode", "m", "seed"], aggregator="pqbrdfl", attack="signflip",
+                member_attack="corrupt_agg", byz_frac=0.2, beacon_mode=bm, m=m, t=t,
+                n_agents=60, rounds=20, seed=s)
     else:
         raise ValueError(exp)
     return jobs

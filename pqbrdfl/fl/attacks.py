@@ -10,8 +10,49 @@ from __future__ import annotations
 
 import numpy as np
 
-MODEL_ATTACKS = ("none", "gaussian", "signflip", "alie", "ipm", "scaled_backdoor")
+MODEL_ATTACKS = ("none", "gaussian", "signflip", "alie", "ipm", "scaled_backdoor",
+                 "minmax", "minsum", "minmax_backdoor")
 DATA_ATTACKS = ("labelflip", "backdoor")
+# Attacks whose Byzantine agents train on trigger-stamped data before crafting.
+BACKDOOR_ATTACKS = ("backdoor", "scaled_backdoor", "minmax_backdoor")
+
+
+def _largest_gamma(ok, hi: float = 1.0, iters: int = 40) -> float:
+    """Largest gamma >= 0 with ok(gamma) true, by doubling then bisection."""
+    if not ok(0.0):
+        return 0.0
+    while ok(hi) and hi < 1e6:
+        hi *= 2.0
+    lo = 0.0
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if ok(mid) else (lo, mid)
+    return lo
+
+
+def agr_agnostic(kind: str, honest: np.ndarray, direction: np.ndarray) -> np.ndarray:
+    """Shejwalkar & Houmansadr (NDSS 2021), AGR-agnostic Min-Max / Min-Sum.
+
+    crafted = mean(honest) + gamma * direction, with the largest gamma such that
+      min-max: max_i ||crafted - h_i||   <= max_{i,j} ||h_i - h_j||
+      min-sum: sum_i ||crafted - h_i||^2 <= max_j sum_i ||h_j - h_i||^2
+    so the crafted update is no farther from the honest ones than they are from
+    each other -- built to pass distance-based selection such as (multi-)Krum.
+    """
+    mu = honest.mean(0)
+    p = direction / (np.linalg.norm(direction) + 1e-12)
+    G = honest @ honest.T
+    sq = np.diag(G)
+    D2 = np.maximum(sq[:, None] + sq[None, :] - 2 * G, 0.0)
+    if kind == "minmax":
+        bound = D2.max()
+        ok = lambda g: float((((mu + g * p) - honest) ** 2).sum(1).max()) <= bound
+    elif kind == "minsum":
+        bound = D2.sum(1).max()
+        ok = lambda g: float((((mu + g * p) - honest) ** 2).sum()) <= bound
+    else:
+        raise ValueError(kind)
+    return mu + _largest_gamma(ok, hi=float(np.sqrt(D2.max()) + 1e-12)) * p
 
 
 def alie_z(n: int, f: int) -> float:
@@ -36,6 +77,14 @@ def poison_updates(kind: str, byz_updates: dict, honest: np.ndarray, n_total: in
         return {a: crafted.copy() for a in byz_updates}           # colluding: identical
     if kind == "ipm":
         crafted = -scale * mu                                      # Xie et al. (UAI 2020)
+        return {a: crafted.copy() for a in byz_updates}
+    if kind in ("minmax", "minsum"):
+        crafted = agr_agnostic(kind, honest, -sd)                  # "std" perturbation of NDSS'21
+        return {a: crafted.copy() for a in byz_updates}            # colluding: identical
+    if kind == "minmax_backdoor":
+        # backdoor-trained updates, steered as far toward the backdoor as min-max allows
+        bd = np.mean(list(byz_updates.values()), axis=0)
+        crafted = agr_agnostic("minmax", honest, bd - mu)
         return {a: crafted.copy() for a in byz_updates}
     for a, u in byz_updates.items():
         if kind == "gaussian":

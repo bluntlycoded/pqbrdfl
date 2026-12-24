@@ -69,6 +69,7 @@ class SimConfig:
     agg_noise: float = 0.0                 # weak-DP Gaussian noise std added to each aggregate
     input_clip: bool = False               # IDS clamps inputs to the benign training range
     trigger: str = "oor"                   # "oor" (-4, out of range) | "inrange" (adaptive)
+    beacon_mode: str = "chain"             # sortition seed: "chain" | "external"
     keep_weights: bool = False             # return final weights in the result (not saved)                  # sketch-filter outlier threshold (cc_sf / pqbrdfl_sf)
 
 
@@ -149,7 +150,7 @@ def run(cfg: SimConfig, ds: Dataset | None = None, verbose: bool = False) -> dic
         X, y = ds.X_train[p], ds.y_train[p]
         if a in byz and cfg.attack == "labelflip":
             y = A.flip_labels(y, ds.normal_class, rng)
-        if a in byz and cfg.attack in ("backdoor", "scaled_backdoor"):
+        if a in byz and cfg.attack in A.BACKDOOR_ATTACKS:
             X, y = A.backdoor_data(X, y, ds.normal_class, rng, value=trig)
         local[a] = (X, y)
 
@@ -188,13 +189,15 @@ def run(cfg: SimConfig, ds: Dataset | None = None, verbose: bool = False) -> dic
         acfg = P.AggConfig(m=cfg.m, t=cfg.t, backend=cfg.backend, norm_mode=cfg.norm_mode,
                            k_proj=cfg.k_proj, robust=robust_rule, mk_q=cfg.mk_q,
                            krum_f=None, decode_policy=cfg.decode_policy,
-                           range_check=not cfg.aggregator.endswith("_norange"))
+                           range_check=not cfg.aggregator.endswith("_norange"),
+                           beacon_mode=cfg.beacon_mode)
         net = P.AggregationNetwork(ids, acfg)
     Wg = _gossip_matrix(cfg.n_agents, rng) if cfg.aggregator == "dfl_gossip" else None
     agent_w = {a: w.copy() for a in ids} if Wg is not None else None
     Xc = np.concatenate([local[a][0] for a in honest])
     yc = np.concatenate([local[a][1] for a in honest])
     mom: dict = {}
+    selection: list = []      # per-round multi-Krum selection (logging only)
     t_start = time.perf_counter()
 
     for r in range(1, cfg.rounds + 1):
@@ -242,7 +245,13 @@ def run(cfg: SimConfig, ds: Dataset | None = None, verbose: bool = False) -> dic
                 if cfg.aggregator == "fltrust":
                     Xr, yr = ds.X_train[root_idx], ds.y_train[root_idx]
                     kw["root_update"] = model.train_local(w, Xr, yr, cfg.local_epochs, cfg.lr, cfg.batch, rng) - w
+                if cfg.aggregator.startswith("mk_cc"):
+                    sel: list = []
+                    kw["sel_out"] = sel
                 agg = robust.RULES[cfg.aggregator](X_all, **kw)
+                if cfg.aggregator.startswith("mk_cc"):
+                    selection.append({"round": r, "n_sel": len(sel),
+                                      "n_byz_sel": sum(ids[j] in byz for j in sel)})
             else:
                 cb = {a: cfg.protocol_attack for a in byz} if cfg.protocol_attack else {}
                 mb = {a: cfg.member_attack for a in byz}
@@ -256,6 +265,12 @@ def run(cfg: SimConfig, ds: Dataset | None = None, verbose: bool = False) -> dic
                 proto_log["breach"] += int(res.privacy_breach)
                 proto_log["attempts"].append(res.attempts)
                 proto_log.setdefault("banned", []).append(res.banned)
+                ws = res.weights or {}
+                selection.append({"round": r, "n_sel": len(ws),
+                                  "n_byz_sel": sum(a in byz for a in ws),
+                                  "byz_weight": float(sum(v for a, v in ws.items() if a in byz)),
+                                  "n_byz_accepted": sum(a in byz for a in res.accepted),
+                                  "aborted": res.aggregate is None})
                 if res.aggregate is None:
                     proto_log["aborted"] += 1
                     agg = np.zeros_like(w)
@@ -288,6 +303,7 @@ def run(cfg: SimConfig, ds: Dataset | None = None, verbose: bool = False) -> dic
         "history": history,
         "wall_seconds": time.perf_counter() - t_start,
         "telemetry": tele_stats,
+        "selection": selection,
     }
     if net is not None:
         out["protocol"] = proto_log

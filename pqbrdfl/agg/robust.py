@@ -107,9 +107,10 @@ def sketch_distances(S: np.ndarray) -> np.ndarray:
 
 
 def mk_cc(X: np.ndarray, center: np.ndarray, f: int = 0, R: np.ndarray | None = None,
-          q_frac: float = 0.5, sketch: bool = True, **kw) -> np.ndarray:
+          q_frac: float = 0.5, sketch: bool = True, sel_out: list | None = None, **kw) -> np.ndarray:
     """Multi-Krum selection (on public sketch distances, or exact) followed by
-    centred clipping of the selected updates."""
+    centred clipping of the selected updates.  ``sel_out``, if given, receives
+    the selected indices (logging only)."""
     Y = X - center
     if sketch:
         if R is None:
@@ -119,6 +120,8 @@ def mk_cc(X: np.ndarray, center: np.ndarray, f: int = 0, R: np.ndarray | None = 
         D2 = ((Y[:, None, :] - Y[None, :, :]) ** 2).sum(-1)
     q = max(1, int(round(q_frac * X.shape[0])))
     sel = krum_select(D2, f, q)
+    if sel_out is not None:
+        sel_out.extend(int(j) for j in sel)
     return centered_clipping(X[sel], center, **kw)
 
 
