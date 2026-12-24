@@ -8,7 +8,7 @@ Code, tests and per-run results for the manuscript "Post-Quantum Byzantine-Resil
 |---|---|
 | `pqbrdfl/` | The protocol. Crypto backends (standard FIPS 203/204 through liboqs, an optional Ascon backend, a classical baseline), Shamir sharing, committee aggregation, the robust rules, the federated-learning simulator, the attacks and the local backdoor check. |
 | `experiments/` | Experiment runners, and the scripts that turn results into the manuscript's tables and figures. |
-| `tests/` | 223 automated tests. |
+| `tests/` | 228 automated tests. |
 | `results/` | One JSON file per run (4,361 JSON files in total, including summaries), `per_seed_results.csv` with one row per run, and the generated table text. |
 | `data/CICIDS2017/` | The CICIDS2017 subsample used in the manuscript. |
 | `paper/` | The generated LaTeX tables and figures. |
@@ -21,7 +21,7 @@ Python 3.13.3 was used. The FIPS backend needs the liboqs C library (0.15 or new
 
 ```bash
 pip install -r requirements-pqbrdfl.txt
-python -m pytest tests/            # 223 tests, about 30 seconds
+python -m pytest tests/            # 228 tests, about 30 seconds
 ```
 
 ## Data
@@ -58,7 +58,7 @@ Rerun the experiments. This needs the datasets. Times are for one Apple M2 lapto
 | `python -m experiments.run_experiments --exp wrapdemo --dataset insdn` (and `cicids`) | about 5 min each |
 | `POSTHOC_SEEDS="0 1 2 3 4 5 6 7 8 9" python -m experiments.backdoor_posthoc pqbrdfl` | about 1.5 h |
 | `python -m experiments.privacy_accum --dataset insdn` (and `cicids`) | about 45 min each |
-| `BEACON_TRIALS=20000 python -m experiments.beacon` | about 1 h |
+| `python -m experiments.beacon` | about 10 min |
 | `python -m experiments.overhead_e2e` (on an idle machine) | about 5 min |
 | `python -m experiments.privacy --dataset insdn` (and `cicids`) | about 2 min each |
 | `python -m experiments.overhead` | about 10 min |
@@ -71,6 +71,7 @@ Rerun the experiments. This needs the datasets. Times are for one Apple M2 lapto
 
 ## Versions
 
+* **v1.1.2**: corrects the count of candidate committees for the implemented (chain) beacon. A skipped round leaves the sortition seed unchanged, so an adversary can plan past it: with at most kappa consecutive skipped rounds there are 16(kappa + 1) candidates per round, not 20. `experiments/beacon.py` now simulates the implemented seed derivation, `candidate_draws` gives the count, and `tests/test_beacon.py` covers it. The protocol and all training results are unchanged.
 * **v1.1.1**: release archived on Zenodo. Same code and results as v1.1.0; only the version entries in `README.md` and `CITATION.cff` changed.
 * **v1.1.0**: seven more seeds (3-9) for the main experiments; adaptive attacks (Min-Max, Min-Sum, Min-Max backdoor); other data partitions and N = 40; an external-beacon mode and a bound and simulation for the implemented beacon; accumulated leakage of the public sketches; end-to-end cost; paired statistics and a per-round log of multi-Krum's selection. Tables now show 95% t-intervals instead of standard deviations. Fixes the ablation table: without wrap vectors, row E1 equals F, not G.
 * **v1.0.2**: Zenodo archive of v1.0.1.

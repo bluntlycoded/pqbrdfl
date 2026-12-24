@@ -1,44 +1,39 @@
 {
- "model": "Committee capture under beacon grinding (assumption A5).\n\nAssumption A5 asks for an unbiased sortition beacon.  The evaluated design\nderives round r's beacon from round r-1's certificate, so participants can\ninfluence it.  This experiment measures what that influence is worth.\n\nGrinding model: per round the adversary can make the sortition seed any one of\nG candidates it can evaluate in advance and keeps the one that puts the most\nByzantine agents on the committee.  Capture = more than t Byzantine members.\n\n* G = 1 is an unbiased beacon (A5; also the \"external\" beacon_mode).\n* For the chain beacon, the influence we can identify in the implementation is\n  forcing aborts: each abort re-draws the committee from H(beacon, \"retry\", a)\n  (up to max_retries + 1 draws for the current round), and a corrupt member who\n  sees the decoded aggregate can also abort to change the certificate that seeds\n  the next round.  The beacon is updated only when an attempt completes, so the\n  next round's seed is one of the R + 1 completing certificates or, if every\n  attempt aborts, the unchanged beacon: R + 2 choices.  With R = max_retries\n  this gives G <= (R + 1)(R + 2) = 20 candidate committees per round.  This count is a modelling assumption, stated as such;\n  the measurement below covers G up to 1024.\n\nThe empirical rate uses the real sortition (select_committee with the FIPS\nbackend's H) over random seeds and is compared with the closed form\n1 - (1 - p)^G, p the hypergeometric capture probability, which assumes the G\ncandidate committees are independent (random-oracle model).\n\n    python -m experiments.beacon\n",
+ "model": "Committee capture when the sortition seed can be steered (assumption A5).\n\nA5 asks for an unbiased beacon.  The chain beacon derives a round's seed from an\nearlier certificate, so corrupt members can steer it by aborting attempts:\n\n* within a round, each of the R + 1 attempts draws its own committee;\n* once an attempt is decoded, a corrupt member sees its certificate and can\n  accept it or abort, so it sees up to R + 1 candidate seeds per round;\n* a skipped round (all attempts aborted) leaves the seed unchanged, so the\n  adversary can plan past it.  With at most kappa consecutive skipped rounds the\n  seed is one of (kappa + 1)(R + 1) certificates.\n\nThis gives G = (kappa + 1)(R + 1)^2 candidate committees for a round, and a\ncapture probability of at most G H, with H the hypergeometric probability of one\ndraw.  An external beacon leaves only the retries, G = R + 1.  The count assumes\nthat a certificate cannot be evaluated before its aggregate is decoded.\n\nThe simulation uses the implemented hash, seed derivation and sortition: per\ntrial it draws the certificates, derives the retry seeds from each, and checks\nwhether any candidate committee has more than t Byzantine members.\n\n    python -m experiments.beacon          # about 10 minutes on 6 workers\n",
+ "max_retries": 3,
  "rounds_per_run": 40,
- "trials": 20000,
+ "trials": 24000,
  "rows": [
   {
    "N": 20,
    "f": 4,
    "m": 9,
    "t": 4,
-   "p_round_unbiased": 0.0,
-   "by_G": {
-    "1": {
+   "p_draw": 0.0,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "20": {
+    "chain_k0": {
+     "G": 16,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
-    },
-    "256": {
-     "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
-    },
-    "1024": {
-     "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     }
    }
   },
@@ -47,37 +42,31 @@
    "f": 6,
    "m": 13,
    "t": 6,
-   "p_round_unbiased": 0.0,
-   "by_G": {
-    "1": {
+   "p_draw": 0.0,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "20": {
+    "chain_k0": {
+     "G": 16,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
-    },
-    "256": {
-     "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
-    },
-    "1024": {
-     "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     }
    }
   },
@@ -86,37 +75,31 @@
    "f": 6,
    "m": 13,
    "t": 6,
-   "p_round_unbiased": 0.0,
-   "by_G": {
-    "1": {
+   "p_draw": 0.0,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "20": {
+    "chain_k0": {
+     "G": 16,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
-    },
-    "256": {
-     "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
-    },
-    "1024": {
-     "analytic_per_round": 0.0,
-     "analytic_per_run": 0.0,
-     "union_bound_per_round": 0.0
+     "union_bound_per_round": 0.0,
+     "union_bound_per_run": 0.0
     }
    }
   },
@@ -125,45 +108,43 @@
    "f": 12,
    "m": 13,
    "t": 6,
-   "p_round_unbiased": 0.002053584510734514,
-   "by_G": {
-    "1": {
+   "p_draw": 0.002053584510734514,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.002053584510734563,
-     "analytic_per_run": 0.0789379202417313,
      "union_bound_per_round": 0.002053584510734514,
-     "empirical_per_round": 0.00155,
-     "empirical_se": 0.00027817238360412414
+     "union_bound_per_run": 0.08214338042938056,
+     "empirical_per_round": 0.0022916666666666667,
+     "empirical_se": 0.0003086539952327657,
+     "empirical_trials": 24000
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.008189069410680205,
-     "analytic_per_run": 0.2802931920353978,
      "union_bound_per_round": 0.008214338042938056,
-     "empirical_per_round": 0.00725,
-     "empirical_se": 0.0005998932196649668
+     "union_bound_per_run": 0.32857352171752224,
+     "empirical_per_round": 0.008541666666666666,
+     "empirical_se": 0.0005940225373538106,
+     "empirical_trials": 24000
     },
-    "20": {
-     "analytic_per_round": 0.040280207686499425,
-     "analytic_per_run": 0.8069018761077673,
-     "union_bound_per_round": 0.04107169021469028,
-     "empirical_per_round": 0.04005,
-     "empirical_se": 0.0013864702935872807
+    "chain_k0": {
+     "G": 16,
+     "analytic_per_round": 0.03235610466276184,
+     "union_bound_per_round": 0.03285735217175222,
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.030208333333333334,
+     "empirical_se": 0.0011048338851488708,
+     "empirical_trials": 24000
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.12327731425106248,
-     "analytic_per_run": 0.994818091099808,
      "union_bound_per_round": 0.1314294086870089,
-     "empirical_per_round": 0.1178,
-     "empirical_se": 0.0022795082803095936
-    },
-    "256": {
-     "analytic_per_round": 0.40918844938052723,
-     "analytic_per_run": 0.9999999992789604,
-     "union_bound_per_round": 0.5257176347480356
-    },
-    "1024": {
-     "analytic_per_round": 0.8781583113373894,
-     "analytic_per_run": 1.0,
-     "union_bound_per_round": 1.0
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.123625,
+     "empirical_se": 0.0021246750670690802,
+     "empirical_trials": 24000
     }
    }
   },
@@ -172,45 +153,43 @@
    "f": 12,
    "m": 17,
    "t": 8,
-   "p_round_unbiased": 0.00022732525766518675,
-   "by_G": {
-    "1": {
+   "p_draw": 0.00022732525766518675,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.00022732525766522294,
-     "analytic_per_run": 0.009052818244853822,
      "union_bound_per_round": 0.00022732525766518675,
-     "empirical_per_round": 0.0006,
-     "empirical_se": 0.00017315311143609288
+     "union_bound_per_run": 0.00909301030660747,
+     "empirical_per_round": 0.0002916666666666667,
+     "empirical_se": 0.00011022356017473122,
+     "empirical_trials": 24000
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.0009089910170113624,
-     "analytic_per_run": 0.03572251279520966,
      "union_bound_per_round": 0.000909301030660747,
-     "empirical_per_round": 0.0009,
-     "empirical_se": 0.00021203655345246488
+     "union_bound_per_run": 0.03637204122642988,
+     "empirical_per_round": 0.0009166666666666666,
+     "empirical_se": 0.00019534439554379432,
+     "empirical_trials": 24000
     },
-    "20": {
-     "analytic_per_round": 0.004536699945625222,
-     "analytic_per_run": 0.16629935505685123,
-     "union_bound_per_round": 0.004546505153303735,
-     "empirical_per_round": 0.0044,
-     "empirical_se": 0.00046800854693050214
+    "chain_k0": {
+     "G": 16,
+     "analytic_per_round": 0.0036310094836171647,
+     "union_bound_per_round": 0.003637204122642988,
+     "union_bound_per_run": 0.14548816490571953,
+     "empirical_per_round": 0.0035833333333333333,
+     "empirical_se": 0.000385707847964598,
+     "empirical_trials": 24000
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.014445123869679,
-     "analytic_per_run": 0.4412308249712181,
      "union_bound_per_round": 0.014548816490571952,
-     "empirical_per_round": 0.01535,
-     "empirical_se": 0.0008693209275060621
-    },
-    "256": {
-     "analytic_per_round": 0.05654053888823285,
-     "analytic_per_run": 0.9025168039145268,
-     "union_bound_per_round": 0.05819526596228781
-    },
-    "1024": {
-     "analytic_per_round": 0.20769394312571032,
-     "analytic_per_run": 0.9999096934942965,
-     "union_bound_per_round": 0.23278106384915123
+     "union_bound_per_run": 0.5819526596228781,
+     "empirical_per_round": 0.014,
+     "empirical_se": 0.0007583974331883427,
+     "empirical_trials": 24000
     }
    }
   },
@@ -219,45 +198,43 @@
    "f": 12,
    "m": 21,
    "t": 5,
-   "p_round_unbiased": 0.18843693599314829,
-   "by_G": {
-    "1": {
+   "p_draw": 0.18843693599314829,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.18843693599314826,
-     "analytic_per_run": 0.9997640114536298,
      "union_bound_per_round": 0.18843693599314829,
-     "empirical_per_round": 0.1848,
-     "empirical_se": 0.002744530560952091
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.1915,
+     "empirical_se": 0.0025399126461356897,
+     "empirical_trials": 24000
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.5662004546461239,
-     "analytic_per_run": 0.9999999999999969,
      "union_bound_per_round": 0.7537477439725931,
-     "empirical_per_round": 0.5609,
-     "empirical_se": 0.0035092106662325076
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.57,
+     "empirical_se": 0.003195700236254959,
+     "empirical_trials": 24000
     },
-    "20": {
-     "analytic_per_round": 0.9846380812926832,
-     "analytic_per_run": 1.0,
+    "chain_k0": {
+     "G": 16,
+     "analytic_per_round": 0.9645875177329076,
      "union_bound_per_round": 1.0,
-     "empirical_per_round": 0.98545,
-     "empirical_se": 0.0008467082584928516
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.9667083333333333,
+     "empirical_se": 0.0011580035189429527,
+     "empirical_trials": 24000
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.9999984273738961,
-     "analytic_per_run": 1.0,
      "union_bound_per_round": 1.0,
+     "union_bound_per_run": 1.0,
      "empirical_per_round": 1.0,
-     "empirical_se": 7.071067811865475e-09
-    },
-    "256": {
-     "analytic_per_round": 1.0,
-     "analytic_per_run": 1.0,
-     "union_bound_per_round": 1.0
-    },
-    "1024": {
-     "analytic_per_round": 1.0,
-     "analytic_per_run": 1.0,
-     "union_bound_per_round": 1.0
+     "empirical_se": 0.0,
+     "empirical_trials": 24000
     }
    }
   },
@@ -266,48 +243,46 @@
    "f": 12,
    "m": 22,
    "t": 7,
-   "p_round_unbiased": 0.02021075792786036,
-   "by_G": {
-    "1": {
+   "p_draw": 0.02021075792786036,
+   "cases": {
+    "unbiased": {
+     "G": 1,
      "analytic_per_round": 0.020210757927860312,
-     "analytic_per_run": 0.5581176382627329,
      "union_bound_per_round": 0.02021075792786036,
-     "empirical_per_round": 0.01765,
-     "empirical_se": 0.000931087469038221
+     "union_bound_per_run": 0.8084303171144145,
+     "empirical_per_round": 0.02025,
+     "empirical_se": 0.00090921068103053,
+     "empirical_trials": 24000
     },
-    "4": {
+    "external": {
+     "G": 4,
      "analytic_per_round": 0.07842503877975715,
-     "analytic_per_run": 0.9618735239591031,
      "union_bound_per_round": 0.08084303171144144,
-     "empirical_per_round": 0.0777,
-     "empirical_se": 0.0018929171931175437
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.07925,
+     "empirical_se": 0.001743672339967193,
+     "empirical_trials": 24000
     },
-    "20": {
-     "analytic_per_round": 0.33525767267514317,
-     "analytic_per_run": 0.9999999194374266,
-     "union_bound_per_round": 0.40421515855720724,
-     "empirical_per_round": 0.3389,
-     "empirical_se": 0.003346989617551868
+    "chain_k0": {
+     "G": 16,
+     "analytic_per_round": 0.2786888150208833,
+     "union_bound_per_round": 0.3233721268457658,
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.2791666666666667,
+     "empirical_se": 0.002895633486309522,
+     "empirical_trials": 24000
     },
-    "64": {
+    "chain_k3": {
+     "G": 64,
      "analytic_per_round": 0.7292984974021189,
-     "analytic_per_run": 1.0,
      "union_bound_per_round": 1.0,
-     "empirical_per_round": 0.7323,
-     "empirical_se": 0.003130788319257628
-    },
-    "256": {
-     "analytic_per_round": 0.9946301436772724,
-     "analytic_per_run": 1.0,
-     "union_bound_per_round": 1.0
-    },
-    "1024": {
-     "analytic_per_round": 0.9999999991685222,
-     "analytic_per_run": 1.0,
-     "union_bound_per_round": 1.0
+     "union_bound_per_run": 1.0,
+     "empirical_per_round": 0.7288333333333333,
+     "empirical_se": 0.002869634889345359,
+     "empirical_trials": 24000
     }
    }
   }
  ],
- "wall_seconds": 1519.53910779953
+ "wall_seconds": 9303.729706048965
 }

@@ -12,12 +12,15 @@ results/overhead_e2e.json, and writes paper/tables/rev_*.tex.
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 from scipy.stats import t as tdist
 
-from pqbrdfl.agg.committee import capture_probability
+from pqbrdfl.agg.committee import candidate_draws, capture_probability as _capture
+
+capture_probability = lru_cache(maxsize=None)(_capture)
 
 OUT = Path("paper/tables")
 AGG = {"fedavg": "FedAvg", "median": "Median", "trimmed_mean": "Trim.\\ mean", "krum": "Krum",
@@ -51,35 +54,41 @@ def sci(p):
 
 def beacon():
     b = json.loads(Path("results/beacon_grinding.json").read_text())
-    L = ["\\begin{tabular}{@{}rrrrcccccc@{}}", "\\toprule",
-         "$N$ & $f$ & $m$ & $t$ & $G{=}1$ (A5) & $G{=}4$ (ext.) & $G{=}20$ (impl.) & sim., $G{=}20$ & 40 rds, $G{=}20$ \\\\",
-         "\\midrule"]
+    L = ["\\begin{tabular}{@{}rrrrccccccc@{}}", "\\toprule",
+         " & & & & A5 & External & \\multicolumn{2}{c}{Impl., $\\kappa=0$} & \\multicolumn{2}{c}{Impl., $\\kappa=3$} \\\\",
+         "$N$ & $f$ & $m$ & $t$ & $G{=}1$ & $G{=}4$ & $G{=}16$ & sim. & $G{=}64$ & sim. \\\\", "\\midrule"]
+    L[0] = "\\begin{tabular}{@{}rrrrcccccc@{}}"
     for r in b["rows"]:
-        g = r["by_G"]
-        e = g["20"].get("empirical_per_round")
-        L.append(f"{r['N']} & {r['f']} & {r['m']} & {r['t']} & {sci(g['1']['analytic_per_round'])} & "
-                 f"{sci(g['4']['analytic_per_round'])} & {sci(g['20']['analytic_per_round'])} & "
-                 f"{'--' if e is None else sci(e)} & {sci(g['20']['analytic_per_run'])} \\\\")
+        c = r["cases"]
+
+        def sim(k):
+            e = c[k].get("empirical_per_round")
+            return "--" if e is None else sci(e)
+        L.append(f"{r['N']} & {r['f']} & {r['m']} & {r['t']} & {sci(c['unbiased']['analytic_per_round'])} & "
+                 f"{sci(c['external']['analytic_per_round'])} & {sci(c['chain_k0']['analytic_per_round'])} & {sim('chain_k0')} & "
+                 f"{sci(c['chain_k3']['analytic_per_round'])} & {sim('chain_k3')} \\\\")
     L += ["\\botrule", "\\end{tabular}"]
     (OUT / "rev_beacon.tex").write_text("\n".join(L) + "\n")
 
-    L = ["\\begin{tabular}{@{}rrcc@{}}", "\\toprule",
-         "$N$ & $f/N$ & A5, retries ($4H$) & Implemented beacon ($20H$) \\\\", "\\midrule"]
+    L = ["\\begin{tabular}{@{}rrccccc@{}}", "\\toprule",
+         " & & A5 & \\multicolumn{4}{c}{Implemented beacon} \\\\",
+         "$N$ & $f/N$ & $4H$ & $\\kappa=0$ & $\\kappa=3$ & $\\kappa^*$ & at $\\kappa^*$ \\\\", "\\midrule"]
     for n in (100, 200, 500, 1000):
         for frac in (0.1, 0.2, 0.3):
             f = int(round(frac * n))
-            cells = []
-            for G in (4, 20):
-                best = "--"
+            # bans limit skipped rounds only if every corrupt agent can be banned
+            ks = f // 4 if f <= n // 4 else None
+
+            def size(G):
                 for t in range(1, n):
                     m = 2 * t + 1
                     if m > n:
                         break
                     if G * capture_probability(n, f, m, t) <= 1e-6:
-                        best = f"{m} ({t})"
-                        break
-                cells.append(best)
-            L.append(f"{n} & {frac} & {cells[0]} & {cells[1]} \\\\")
+                        return f"{m} ({t})"
+                return "--"
+            L.append(f"{n} & {frac} & {size(4)} & {size(candidate_draws(3, 0))} & {size(candidate_draws(3, 3))} & "
+                     + (f"{ks} & {size(candidate_draws(3, ks))}" if ks is not None else "-- & --") + " \\\\")
     L += ["\\botrule", "\\end{tabular}"]
     (OUT / "rev_sizing_beacon.tex").write_text("\n".join(L) + "\n")
 

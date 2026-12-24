@@ -46,3 +46,18 @@ def smallest_committee(n: int, f: int, target: float, max_m: int | None = None) 
     m = 3 * ((min(n, max_m) - 1) // 3) + 1
     t = (m - 1) // 3
     return m, t, capture_probability(n, f, m, t)
+
+
+def candidate_draws(max_retries: int, skipped: int = 0, external: bool = False) -> int:
+    """Committee draws for one round that an adversary can choose among.
+
+    A round has max_retries + 1 attempts, each with its own committee.  With an
+    external beacon those are the only draws.  With the chain beacon the seed is
+    a certificate of an earlier round.  The adversary sees at most
+    max_retries + 1 certificates per round and picks one by aborting the others.
+    A skipped round (every attempt aborted) leaves the seed unchanged, so if at
+    most ``skipped`` consecutive rounds are skipped, the seed is one of the
+    certificates seen in the last skipped + 1 rounds.
+    """
+    a = max_retries + 1
+    return a if external else (skipped + 1) * a * a
