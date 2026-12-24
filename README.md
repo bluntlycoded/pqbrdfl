@@ -71,6 +71,7 @@ Rerun the experiments. This needs the datasets. Times are for one Apple M2 lapto
 
 ## Versions
 
+* **v1.1.1**: release archived on Zenodo. Same code and results as v1.1.0; only the version entries in `README.md` and `CITATION.cff` changed.
 * **v1.1.0**: seven more seeds (3-9) for the main experiments; adaptive attacks (Min-Max, Min-Sum, Min-Max backdoor); other data partitions and N = 40; an external-beacon mode and a bound and simulation for the implemented beacon; accumulated leakage of the public sketches; end-to-end cost; paired statistics and a per-round log of multi-Krum's selection. Tables now show 95% t-intervals instead of standard deviations. Fixes the ablation table: without wrap vectors, row E1 equals F, not G.
 * **v1.0.2**: Zenodo archive of v1.0.1.
 * **v1.0.1**: adds the execution-time table of the revised manuscript (`write_runtime_latex` in `experiments/make_tables.py`). It is computed from the `wall_seconds` field of the existing result files; no experiment was rerun and no result file changed.
